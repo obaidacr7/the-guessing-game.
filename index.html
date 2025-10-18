@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Guessing Game 🎯 | Cyber Guess Challenge</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<style>
+:root{--accent:#06b6d4;--accent2:#8b5cf6}
+html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,#021026,#270040);color:#e6eef6}
+.container{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:22px;border-radius:14px;max-width:720px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+h1{margin:0;color:var(--accent);text-shadow:0 0 12px rgba(6,182,212,0.25)}h2{margin-top:6px;color:#cbd5e1}
+textarea,input,button{width:100%;padding:12px;border-radius:10px;border:none;margin-top:10px;font-size:15px}
+button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#021024;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.05);color:#cbd5e1;cursor:pointer}
+#message{margin-top:12px;font-size:18px;text-align:center;min-height:28px}
+#scoreboard{margin-top:16px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px}
+.score-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.02)}
+.footer{text-align:center;margin-top:14px;color:#9aa7b8;font-size:13px}
+.mute-btn{position:fixed;right:18px;bottom:18px;background:rgba(0,0,0,0.4);border-radius:999px;padding:10px;backdrop-filter:blur(4px);color:#e6eef6;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+.playagain{margin-top:12px}
+</style>
+<meta property="og:title" content="🎯 The Guessing Game | Cyber Guess Challenge">
+<meta property="og:description" content="Play the futuristic multiplayer number guessing game with neon cyberpunk style! Test your skills from 0–1,000,000.">
+<meta property="og:image" content="icon.png">
+<meta name="theme-color" content="#06b6d4">
+</head><body>
+<div class="container"><div class="card">
+<h1>The Guessing Game 🎯</h1><h2>Cyber Guess Challenge</h2>
+<div id="setup"><p>Enter player names (1 per line, up to 4):</p><textarea id="playerNames" rows="4" placeholder="Player 1\nPlayer 2"></textarea><button id="startBtn" class="primary">Start Game</button></div>
+<div id="game" style="display:none;"><p id="turnInfo"></p><input type="number" id="guessInput" placeholder="Enter your guess (0–1,000,000)" min="0" max="1000000"><button id="guessBtn" class="primary">Guess</button><button id="restartBtn" class="ghost">Restart</button><div id="message"></div><div id="scoreboard"><h3>🏆 Scoreboard</h3><div id="scores"></div></div><div id="roundEnd" style="display:none;text-align:center;"><button id="playAgainBtn" class="primary playagain">Play Again</button></div></div>
+<div class="footer">✨ <em>Made by Obaida Akkila</em></div></div></div>
+<button id="muteBtn" class="mute-btn">🔊</button>
+<audio id="bgMusic" loop src="music.wav" preload="auto"></audio>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js').catch(()=>{});}
+const bg=document.getElementById('bgMusic');const muteBtn=document.getElementById('muteBtn');let muted=false;
+function setMute(v){muted=v;bg.muted=v;muteBtn.textContent=v?'🔇':'🔊';}
+muteBtn.addEventListener('click',()=>setMute(!muted));
+window.addEventListener('load',async()=>{try{await bg.play();setMute(false);}catch(e){setMute(true);}});
+const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+function playFx(type){try{const o=audioCtx.createOscillator();const g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='triangle';if(type==='click'){o.frequency.value=300;g.gain.value=0.05}if(type==='wrong'){o.frequency.value=150;g.gain.value=0.12}if(type==='win'){o.frequency.value=700;o.frequency.linearRampToValueAtTime(1200,audioCtx.currentTime+0.4);g.gain.value=0.18}o.start();o.stop(audioCtx.currentTime+(type==='win'?0.5:0.18));}catch(e){}}
+const MIN=0,MAX=1000000;let secret,attempts,players=[],currentPlayer=0,finished=false;
+function getScore(tries){return Math.max(100-tries*2,5);}function updateScoreboard(){const s=document.getElementById('scores');s.innerHTML=players.map(p=>`<div class="score-item"><span>${p.name}</span><span>${p.score||0}</span></div>`).join('');}
+function nextTurn(){if(finished)return;const player=players[currentPlayer];document.getElementById('turnInfo').textContent=`🎯 ${player.name}'s turn`; }
+function initGame(){secret=Math.floor(Math.random()*(MAX-MIN+1))+MIN;attempts=0;finished=false;currentPlayer=0;document.getElementById('message').textContent='Start guessing!';document.getElementById('guessInput').value='';updateScoreboard();nextTurn();document.getElementById('roundEnd').style.display='none';}
+document.getElementById('startBtn').onclick=()=>{playFx('click');const names=document.getElementById('playerNames').value.split('\\n').map(x=>x.trim()).filter(Boolean);if(names.length===0)return alert('Add at least one player!');if(names.length>4)return alert('Maximum 4 players allowed!');players=names.map(n=>({name:n,score:0}));document.getElementById('setup').style.display='none';document.getElementById('game').style.display='block';initGame();bg.play().catch(()=>{});};
+document.getElementById('guessBtn').onclick=()=>{playFx('click');if(finished)return;const input=document.getElementById('guessInput');const v=Number(input.value);if(isNaN(v)||v<MIN||v>MAX){document.getElementById('message').textContent='Enter a number between 0 and 1,000,000.';return;}attempts++;const player=players[currentPlayer];if(v===secret){playFx('win');finished=true;const score=getScore(attempts);player.score+=score;document.getElementById('message').textContent=`🎉 ${player.name} guessed it! The number was ${secret}. (+${score} points)`;updateScoreboard();document.getElementById('roundEnd').style.display='block';}else{playFx('wrong');document.getElementById('message').textContent=v<secret?'Higher!':'Lower!';currentPlayer=(currentPlayer+1)%players.length;nextTurn();}};
+document.getElementById('restartBtn').onclick=()=>{playFx('click');initGame();};document.getElementById('playAgainBtn').onclick=()=>{playFx('click');initGame();};updateScoreboard();
+</script></body></html>

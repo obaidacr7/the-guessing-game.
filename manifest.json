@@ -1,0 +1,15 @@
+{
+  "name": "The Guessing Game \ud83c\udfaf | Cyber Guess Challenge",
+  "short_name": "GuessGame",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#070824",
+  "theme_color": "#06b6d4",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
